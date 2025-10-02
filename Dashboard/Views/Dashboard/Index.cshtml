@@ -1,0 +1,740 @@
+@model WebsiteMonitor.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_Layout";
+}
+
+<div class="dashboard-header">
+    <div class="container-fluid">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-0">
+                    <i class="fas fa-globe text-primary me-2"></i>
+                    Website Monitoring Dashboard
+                </h1>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="d-flex align-items-center justify-content-end">
+                    <button class="btn btn-outline-primary btn-sm me-2" id="refreshBtn">
+                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                    </button>
+                    <span class="last-updated">
+                        Last updated: <span id="updateTime">--</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <!-- Enhanced Stats Cards Row -->
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="stat-card text-center stats-card-fixed">
+            <div class="stat-number text-primary" id="totalWebsites">@Model.Stats.TotalWebsites</div>
+            <div class="stat-label">Total Sites</div>
+            <div class="small text-muted mt-1">
+                <i class="fas fa-globe"></i>
+                <span>Monitoring</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="stat-card text-center stats-card-fixed">
+            <div class="stat-number text-success" id="upWebsites">@Model.Stats.UpWebsites</div>
+            <div class="stat-label">Online</div>
+            <div class="small text-muted mt-1">
+                <i class="fas fa-arrow-up text-success"></i>
+                <span id="uptimePercentage">@($"{(Model.Stats.TotalWebsites > 0 ? (double)Model.Stats.UpWebsites / Model.Stats.TotalWebsites * 100 : 0):F1}%")</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="stat-card text-center stats-card-fixed">
+            <div class="stat-number text-danger" id="downWebsites">@Model.Stats.DownWebsites</div>
+            <div class="stat-label">Offline</div>
+            <div class="small text-muted mt-1">
+                @if (Model.Stats.DownWebsites > 0)
+                {
+                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                    <span class="text-danger">Needs Attention</span>
+                }
+                else
+                {
+                    <i class="fas fa-check text-success"></i>
+                    <span class="text-success">All Good</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="stat-card text-center stats-card-fixed">
+            <div class="stat-number text-info" id="avgResponseTime">@Model.Stats.AvgResponseTime</div>
+            <div class="stat-label">Avg Response (ms)</div>
+            <div class="small text-muted mt-1">
+                <span id="responseTrend" class="text-success">
+                    <i class="fas fa-arrow-down"></i> Trending Down
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="stat-card text-center stats-card-fixed">
+            <div class="stat-number text-info" id="avgDnsTime">--</div>
+            <div class="stat-label">Avg DNS (ms)</div>
+            <div class="small text-muted mt-1">
+                <i class="fas fa-search"></i>
+                <span>Resolution Time</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="stat-card text-center stats-card-fixed">
+            <div class="stat-number text-success" id="overallUptime">@($"{Model.Stats.OverallUptime:F1}%")</div>
+            <div class="stat-label">Overall Uptime</div>
+            <div class="small text-muted mt-1">
+                <i class="fas fa-chart-line"></i>
+                <span>24h Average</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Alerts & Performance Insights Row -->
+<div class="row mb-4">
+    <div class="col-md-7">
+        <!-- Active Alerts (50% width) -->
+        <div class="stat-card alerts-card-expanded">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                    Active Alerts
+                    @if (Model.Alerts.Any())
+                    {
+                        <span class="badge bg-danger ms-2">@Model.Alerts.Count</span>
+                    }
+                </h6>
+                <small class="text-muted">Real-time monitoring</small>
+            </div>
+            
+            <div id="alertsContainer" class="alerts-scroll-container">
+                @if (Model.Alerts.Any())
+                {
+                    @foreach (var alert in Model.Alerts)
+                    {
+                        <div class="alert-item d-flex align-items-start py-2 border-start border-3 border-@(alert.Severity == "critical" ? "danger" : "warning") ps-2 mb-2">
+                            <i class="fas fa-circle @(alert.Severity == "critical" ? "text-danger" : "text-warning") me-2 mt-1" style="font-size: 8px;"></i>
+                            <div class="flex-grow-1">
+                                <small>@alert.Message</small>
+                            </div>
+                            <small class="text-muted ms-2">now</small>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-check-circle text-success me-2 fa-2x"></i>
+                        <div class="mt-2">
+                            <small class="text-success fw-bold">All systems operational</small>
+                            <div class="small text-muted">No active alerts</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-5">
+        <!-- Performance Insights (40% width) -->
+<div class="stat-card actions-card-expanded">
+    <h6 class="mb-3">
+        <i class="fas fa-chart-bar text-primary me-2"></i>
+        Performance Insights
+    </h6>
+    
+    <div class="performance-metrics">
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+    <div class="metric-card metric-card-urgent">
+        <a href="/Dashboard/SslStatus?filter=30days" class="metric-link">
+            <div class="metric-number" id="sslExpiring30">@Model.Stats.SslExpiring30Days</div>
+            <div class="metric-label">SSL Expires < 30 Days</div>
+            <div class="metric-action">
+                <i class="fas fa-external-link-alt me-1"></i>
+                Click for Details
+            </div>
+        </a>
+    </div>
+</div>
+<div class="col-4">
+    <div class="metric-card metric-card-warning">
+        <a href="/Dashboard/SslStatus?filter=30to90days" class="metric-link">
+            <div class="metric-number" id="sslExpiring30To90">@Model.Stats.SslExpiring30To90Days</div>
+            <div class="metric-label">SSL Expires < 90 Days</div>
+            <div class="metric-action">
+                <i class="fas fa-external-link-alt me-1"></i>
+                Click for Details
+            </div>
+        </a>
+    </div>
+</div>
+        <div class="col-4">
+            <div class="small-metric-card text-center p-3 border rounded">
+                <div class="fw-bold text-danger fs-4" id="avgErrorRate">@Model.Stats.AvgErrorRate.ToString("F1")%</div>
+                <div class="small text-muted mb-2">Error Rate</div>
+                <div class="small text-muted">
+                    <i class="fas fa-chart-line me-1"></i>
+                    <span>Average Failures</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <hr class="my-3">
+        
+        <div class="performance-leaders">
+            <h6 class="small text-muted mb-2">Performance Leaders</h6>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <small class="text-muted">Fastest Response:</small>
+                <small class="text-success fw-bold text-end" id="fastestSite" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis;">Loading...</small>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <small class="text-muted">Slowest Response:</small>
+                <small class="text-warning fw-bold text-end" id="slowestSite" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis;">Loading...</small>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <small class="text-muted">Fastest DNS:</small>
+                <small class="text-success fw-bold text-end" id="fastestDns">Loading...</small>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2">
+                <small class="text-muted">Slowest DNS:</small>
+                <small class="text-warning fw-bold text-end" id="slowestDns">Loading...</small>
+            </div>
+        </div>
+    </div>
+</div></div></div>
+    <!-- Improved Website Status List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list text-primary me-2"></i>
+                        Website Status
+                        <span class="badge bg-light text-dark ms-2" id="websiteCount">@Model.WebsiteStatuses.Count sites</span>
+                    </h5>
+                    <div class="d-flex align-items-center">
+                        <div class="btn-group btn-group-sm me-3" role="group">
+                            <button type="button" class="btn btn-outline-primary active" id="viewAll">
+                                All <span class="badge bg-primary ms-1">@Model.WebsiteStatuses.Count</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-success" id="viewUp">
+                                Online <span class="badge bg-success ms-1">@Model.WebsiteStatuses.Count(w => w.IsUp)</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" id="viewDown">
+                                Offline <span class="badge bg-danger ms-1">@Model.WebsiteStatuses.Count(w => !w.IsUp)</span>
+                            </button>
+                        </div>
+                        <div class="input-group input-group-sm" style="width: 200px;">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" placeholder="Search websites..." id="searchInput">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Compact Table Header -->
+                <div class="row align-items-center py-2 border-bottom bg-light rounded-top">
+                    <div class="col-md-4"><strong>Website</strong></div>
+                    <div class="col-md-2 text-center"><strong>Status</strong></div>
+                    <div class="col-md-2 text-center"><strong>Response Time</strong></div>
+                    <div class="col-md-2 text-center"><strong>24h Uptime</strong></div>
+                    <div class="col-md-1 text-center"><strong>SSL</strong></div>
+                    <div class="col-md-1 text-center"><strong>Last Check</strong></div>
+                </div>
+                
+                <div id="websitesContainer" style="max-height: 600px; overflow-y: auto;">
+                    @if (Model.WebsiteStatuses.Any())
+                    {
+                        @foreach (var status in Model.WebsiteStatuses.OrderBy(w => !w.IsUp).ThenBy(w => w.Website.Name))
+                        {
+                            <div class="website-row py-2 px-1 border-bottom" data-status="@(status.IsUp ? "up" : "down")" data-name="@status.Website.Name.ToLower()">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4">
+                                        <div class="d-flex align-items-center">
+                                            <span class="status-indicator @(status.IsUp ? "status-up" : "status-down") me-2"></span>
+                                            <div>
+                                                <div class="fw-bold text-truncate" style="max-width: 250px;" title="@status.Website.Name">
+                                                    @status.Website.Name
+                                                </div>
+                                                <small class="text-muted text-truncate d-block" style="max-width: 250px;" title="@status.Website.Url">
+                                                    @status.Website.Url
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 text-center">
+                                        <span class="badge @(status.IsUp ? "bg-success" : "bg-danger")">
+                                            @(status.IsUp ? "Online" : "Offline")
+                                        </span>
+                                        <div><small class="text-muted">@status.StatusCode</small></div>
+                                    </div>
+                                    <div class="col-md-2 text-center">
+                                        <div class="fw-bold @(status.ResponseTimeMs < 1000 ? "text-success" : status.ResponseTimeMs < 3000 ? "text-warning" : "text-danger")">
+                                            @status.ResponseTimeMs ms
+                                        </div>
+                                        <div class="progress mt-1" style="height: 3px;">
+                                            <div class="progress-bar @(status.ResponseTimeMs < 1000 ? "bg-success" : status.ResponseTimeMs < 3000 ? "bg-warning" : "bg-danger")" 
+                                                 style="width: @(Math.Min((status.ResponseTimeMs / 5000.0) * 100, 100))%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 text-center">
+                                        <div class="fw-bold">@status.Uptime24h.ToString("F1")%</div>
+                                        <span class="badge @(status.Uptime24h >= 99 ? "bg-success" : status.Uptime24h >= 95 ? "bg-warning" : "bg-danger")">
+                                            @(status.Uptime24h >= 99 ? "Excellent" : status.Uptime24h >= 95 ? "Good" : "Poor")
+                                        </span>
+                                    </div>
+                                    <div class="col-md-1 text-center">
+                                        @if (status.SslValid)
+                                        {
+                                            <i class="fas fa-lock text-success" title="SSL Valid"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-lock-open text-danger" title="SSL Invalid"></i>
+                                        }
+                                    </div>
+                                    <div class="col-md-1 text-center">
+                                        <small class="text-muted">@status.LastCheck.ToLocalTime().ToString("h:mm tt")</small>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(status.LastError))
+                                {
+                                    <div class="row mt-1">
+                                        <div class="col-12">
+                                            <div class="alert alert-danger alert-sm mb-0 py-1 px-2">
+                                                <small><i class="fas fa-exclamation-circle me-1"></i>@status.LastError</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-database fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No monitoring data available</h5>
+                            <p class="text-muted">Run the collector service to start monitoring websites</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        class DashboardManager {
+            constructor() {
+                this.refreshInterval = null;
+                this.currentFilter = 'all';
+                this.websiteData = [];
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadData();
+                this.startAutoRefresh();
+                this.updateLastUpdated();
+            }
+
+            setupEventListeners() {
+                document.getElementById('refreshBtn').addEventListener('click', () => {
+                    this.loadData();
+                });
+
+                // Filter buttons
+                document.getElementById('viewAll').addEventListener('click', () => this.setFilter('all'));
+                document.getElementById('viewUp').addEventListener('click', () => this.setFilter('up'));
+                document.getElementById('viewDown').addEventListener('click', () => this.setFilter('down'));
+
+                // Search functionality
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.filterWebsites(e.target.value);
+                });
+            }
+
+            setFilter(filter) {
+                this.currentFilter = filter;
+                
+                // Update button states
+                document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById(`view${filter.charAt(0).toUpperCase() + filter.slice(1)}`).classList.add('active');
+                
+                this.filterWebsites();
+            }
+
+            filterWebsites(searchTerm = '') {
+                const rows = document.querySelectorAll('.website-row');
+                
+                rows.forEach(row => {
+                    const status = row.dataset.status;
+                    const name = row.dataset.name;
+                    
+                    const matchesFilter = this.currentFilter === 'all' || 
+                                        (this.currentFilter === 'up' && status === 'up') ||
+                                        (this.currentFilter === 'down' && status === 'down');
+                    
+                    const matchesSearch = searchTerm === '' || name.includes(searchTerm.toLowerCase());
+                    
+                    row.style.display = matchesFilter && matchesSearch ? 'block' : 'none';
+                });
+            }
+
+            async loadData() {
+    try {
+        this.showLoading(true);
+        
+        const response = await fetch('/Dashboard/GetStatusData');
+        const data = await response.json();
+
+        // Debug: Log the entire response structure
+        console.log('API Response:', data);
+        console.log('Statuses array:', data.statuses);
+        console.log('Full API Response:', data);
+        console.log('Statuses:', data.statuses);
+        console.log('First status object:', data.statuses[0]);
+        console.log('Stats object:', data.stats);
+        
+        // Debug: Log the first status object to see its structure
+        if (data.statuses && data.statuses.length > 0) {
+            console.log('First status object:', data.statuses[0]);
+            console.log('Available properties:', Object.keys(data.statuses[0]));
+        }
+        
+        this.websiteData = data.statuses;  // Set data first
+        this.updateStats(data.stats);      // Update stats
+        this.updateFastestSlowest();       // Then update response time leaders
+        this.updateDnsLeaders();           // Then update DNS leaders
+        this.updateLastUpdated();
+        
+    } catch (error) {
+        console.error('Error loading data:', error);
+    } finally {
+        this.showLoading(false);
+    }
+}
+
+updateStats(stats) {
+    document.getElementById('totalWebsites').textContent = stats.totalWebsites;
+    document.getElementById('upWebsites').textContent = stats.upWebsites;
+    document.getElementById('downWebsites').textContent = stats.downWebsites;
+    document.getElementById('avgResponseTime').textContent = stats.avgResponseTime;
+    document.getElementById('avgDnsTime').textContent = stats.avgDnsTime;
+    document.getElementById('sslExpiring30').textContent = stats.sslExpiring30Days;
+document.getElementById('sslExpiring30To90').textContent = stats.sslExpiring30To90Days;
+document.getElementById('avgErrorRate').textContent = `${stats.avgErrorRate.toFixed(1)}%`;
+    document.getElementById('overallUptime').textContent = `${stats.overallUptime.toFixed(1)}%`;
+    
+    // Update percentage
+    const percentage = stats.totalWebsites > 0 ? (stats.upWebsites / stats.totalWebsites * 100).toFixed(1) : 0;
+    document.getElementById('uptimePercentage').textContent = `${percentage}%`;
+    
+    // Remove this line - we'll call it from loadData() instead
+    // this.updateFastestSlowest();
+}
+            
+            updateFastestSlowest() {
+                if (this.websiteData && this.websiteData.length > 0) {
+                    // Filter only online sites for performance comparison
+                    const onlineSites = this.websiteData.filter(site => site.isUp && site.responseTime > 0);
+                    
+                    if (onlineSites.length > 0) {
+                        const fastest = onlineSites.reduce((min, site) => 
+                            site.responseTime < min.responseTime ? site : min);
+                        const slowest = onlineSites.reduce((max, site) => 
+                            site.responseTime > max.responseTime ? site : max);
+                        
+                        document.getElementById('fastestSite').textContent = `${fastest.name} (${fastest.responseTime}ms)`;
+                        document.getElementById('slowestSite').textContent = `${slowest.name} (${slowest.responseTime}ms)`;
+                    } else {
+                        document.getElementById('fastestSite').textContent = 'No data';
+                        document.getElementById('slowestSite').textContent = 'No data';
+                    }
+                } else {
+                    document.getElementById('fastestSite').textContent = 'Loading...';
+                    document.getElementById('slowestSite').textContent = 'Loading...';
+                }
+            }
+
+        // Add this function to your JavaScript
+updateDnsLeaders() {
+    console.log('Updating DNS leaders...', this.websiteData);
+    
+    if (this.websiteData && this.websiteData.length > 0) {
+        // Check what DNS time values we actually have
+        console.log('DNS time values:', this.websiteData.map(site => ({
+            name: site.name,
+            isUp: site.isUp,
+            dnsTime: site.dnsTime
+        })).slice(0, 5)); // Show first 5 for debugging
+        
+        // Filter sites that have valid DNS timing data
+        const sitesWithDns = this.websiteData.filter(site => 
+            site.isUp && 
+            site.dnsTime !== null && 
+            site.dnsTime !== undefined && 
+            site.dnsTime > 0
+        );
+        
+        console.log('Sites with valid DNS data:', sitesWithDns.length, sitesWithDns);
+        
+        if (sitesWithDns.length > 0) {
+            const fastestDns = sitesWithDns.reduce((min, site) => 
+                site.dnsTime < min.dnsTime ? site : min);
+            const slowestDns = sitesWithDns.reduce((max, site) => 
+                site.dnsTime > max.dnsTime ? site : max);
+            
+            document.getElementById('fastestDns').textContent = `${fastestDns.name} (${fastestDns.dnsTime}ms)`;
+            document.getElementById('slowestDns').textContent = `${slowestDns.name} (${slowestDns.dnsTime}ms)`;
+        } else {
+            // If no valid DNS data, show this instead of "No data"
+            document.getElementById('fastestDns').textContent = 'No DNS data';
+            document.getElementById('slowestDns').textContent = 'No DNS data';
+        }
+    } else {
+        document.getElementById('fastestDns').textContent = 'Loading...';
+        document.getElementById('slowestDns').textContent = 'Loading...';
+    }
+}
+
+
+            updateLastUpdated() {
+                document.getElementById('updateTime').textContent = new Date().toLocaleTimeString();
+            }
+
+            showLoading(show) {
+                const refreshBtn = document.getElementById('refreshBtn');
+                const icon = refreshBtn.querySelector('i');
+                
+                if (show) {
+                    icon.classList.add('fa-spin');
+                    refreshBtn.disabled = true;
+                } else {
+                    icon.classList.remove('fa-spin');
+                    refreshBtn.disabled = false;
+                }
+            }
+
+            startAutoRefresh() {
+                this.refreshInterval = setInterval(() => this.loadData(), 120000);
+            }
+        }
+
+        // Utility functions
+        function exportData() {
+            // Implement data export functionality
+            alert('Export functionality would be implemented here');
+        }
+
+        function showSettings() {
+            // Implement settings modal
+            alert('Settings modal would be implemented here');
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            new DashboardManager();
+        });
+    </script>
+}
+
+<style>
+    .website-row {
+        transition: background-color 0.2s ease;
+    }
+    
+    .website-row:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+    
+    .alert-item {
+        background-color: rgba(255, 255, 255, 0.8);
+        border-radius: 4px;
+    }
+    
+    .stat-card {
+        min-height: 100px;
+    }
+    
+    /* Fixed height for all stats cards */
+    .stats-card-fixed {
+        height: 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    
+    /* Expanded alerts card */
+    .alerts-card-expanded {
+        background: #f7f8ff;
+        border-radius: 12px;
+        padding: 1rem;
+        min-height: 400px; /* adjust for your layout */
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    /* Alerts scroll container */
+    .alerts-scroll-container {
+        max-height: 325px;       /* limit height */
+        overflow-y: auto;        /* enables scrolling inside the box */
+        padding-right: 8px;      /* give space so text doesn't overlap scrollbar */
+        scrollbar-gutter: stable;
+    }
+    
+    /* Expanded actions card */
+    .actions-card-expanded {
+        background: #f7f8ff;
+        border-radius: 12px;
+        padding: 1.25rem;
+        min-height: 400px; /* adjust for your layout */
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    /* Small metric cards for performance insights */
+    .small-metric-card {
+        background-color: rgba(248, 249, 250, 0.8);
+        transition: transform 0.2s ease;
+    }
+    
+    .small-metric-card:hover {
+        transform: translateY(-2px);
+        background-color: rgba(233, 236, 239, 0.9);
+    }
+    
+    /* Performance metrics styling */
+    .performance-metrics {
+        font-size: .85rem;
+    }
+
+    .performance-leaders .d-flex {
+    min-height: 28px; /* Ensure consistent height */
+    align-items: flex-start !important; /* Align to top if wrapping occurs */
+    margin-bottom: 4px;
+}
+
+.performance-leaders .text-end {
+    flex-shrink: 0; /* Prevent shrinking */
+    min-width: 160px; /* Ensure minimum width for the values */
+    font-size: 0.75rem; /* Smaller font for the values */
+    line-height: 1.2;
+    text-align: right;
+    word-break: break-word;
+}
+
+.performance-leaders .text-muted {
+    flex-shrink: 1; /* Allow label to shrink if needed */
+    margin-right: 12px;
+    font-size: 0.8rem;
+    min-width: 100px;
+}
+    
+    .performance-leaders .border-bottom {
+        border-color: rgba(0, 0, 0, 0.1) !important;
+    }
+
+    .metric-card {
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.metric-card-urgent {
+    border-color: #dc3545;
+    background: linear-gradient(135deg, #fff5f5 0%, #ffe6e6 100%);
+}
+
+.metric-card-warning {
+    border-color: #ffc107;
+    background: linear-gradient(135deg, #fffdf5 0%, #fff3cd 100%);
+}
+
+.metric-card-error {
+    border-color: #dc3545;
+    background: linear-gradient(135deg, #fff5f5 0%, #ffe6e6 100%);
+}
+
+.metric-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.metric-link:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+.metric-number {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    line-height: 1;
+}
+
+.metric-card-urgent .metric-number {
+    color: #dc3545;
+}
+
+.metric-card-warning .metric-number {
+    color: #fd7e14;
+}
+
+.metric-card-error .metric-number {
+    color: #dc3545;
+}
+
+..metric-label {
+    font-size: 0.85rem; /* Slightly smaller font */
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    line-height: 1.2; /* Tighter line height */
+    min-height: 2.4rem; /* Reserve space for 2 lines of text */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric-action {
+    font-size: 0.8rem;
+    color: #007bff;
+    font-weight: 500;
+}
+
+.metric-card-urgent:hover .metric-action,
+.metric-card-warning:hover .metric-action,
+.metric-card-error:hover .metric-action {
+    color: #0056b3;
+}
+</style>

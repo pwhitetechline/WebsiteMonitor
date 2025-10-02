@@ -1,0 +1,111 @@
+@model List<SslStatusInfo>
+@{
+    ViewData["Title"] = "SSL Certificate Status";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>
+                    <i class="fas fa-shield-alt text-warning me-2"></i>
+                    SSL Certificate Status
+                </h2>
+                <a href="/Dashboard" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Certificate Expiration Details</h5>
+                    <small class="text-muted">Certificates expiring within 30 days are highlighted</small>
+                </div>
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Website</th>
+                                        <th>SSL Status</th>
+                                        <th>Expires On</th>
+                                        <th>Days Until Expiry</th>
+                                        <th>Last Checked</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ssl in Model.OrderBy(s => s.DaysUntilExpiry))
+                                    {
+                                        <tr class="@(ssl.DaysUntilExpiry <= 30 ? "table-warning" : ssl.DaysUntilExpiry <= 7 ? "table-danger" : "")">
+                                            <td>
+                                                <div class="fw-bold">@ssl.WebsiteName</div>
+                                                <small class="text-muted">@ssl.WebsiteUrl</small>
+                                            </td>
+                                            <td>
+                                                @if (ssl.SslValid)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-lock me-1"></i>Valid
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger">
+                                                        <i class="fas fa-lock-open me-1"></i>Invalid
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold @(ssl.DaysUntilExpiry <= 7 ? "text-danger" : ssl.DaysUntilExpiry <= 30 ? "text-warning" : "text-success")">
+                                                    @ssl.ExpiresAt.ToString("MMM dd, yyyy")
+                                                </span>
+                                                <br>
+                                                <small class="text-muted">@ssl.ExpiresAt.ToString("h:mm tt")</small>
+                                            </td>
+                                            <td>
+                                                @if (ssl.DaysUntilExpiry <= 0)
+                                                {
+                                                    <span class="badge bg-danger">EXPIRED</span>
+                                                }
+                                                else if (ssl.DaysUntilExpiry <= 7)
+                                                {
+                                                    <span class="badge bg-danger">@ssl.DaysUntilExpiry days</span>
+                                                }
+                                                else if (ssl.DaysUntilExpiry <= 30)
+                                                {
+                                                    <span class="badge bg-warning">@ssl.DaysUntilExpiry days</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">@ssl.DaysUntilExpiry days</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <small class="text-muted">@ssl.LastCheck.ToLocalTime().ToString("h:mm tt")</small>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-shield-alt fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No SSL certificate data available</h5>
+                            <p class="text-muted">SSL monitoring data will appear here after the next monitoring cycle</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

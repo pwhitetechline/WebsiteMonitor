@@ -61,8 +61,8 @@ namespace WebsiteMonitor.Controllers
                     avgDnsTime = stats.AvgDnsTime,
                     sslExpiringCount = stats.SslExpiringCount,
                     sslExpiring30Days = stats.SslExpiring30Days,
-    sslExpiring30To90Days = stats.SslExpiring30To90Days,
-    avgErrorRate = stats.AvgErrorRate
+                    sslExpiring30To90Days = stats.SslExpiring30To90Days,
+                    avgErrorRate = stats.AvgErrorRate
                 }
             });
         }
@@ -82,13 +82,12 @@ namespace WebsiteMonitor.Controllers
         }
 
         [HttpGet]
-[HttpGet]
-public async Task<IActionResult> SslStatus(string filter = "all")
-{
-    var sslStatuses = await _databaseService.GetSslStatusAsync(filter);
-    ViewBag.CurrentFilter = filter;
-    return View(sslStatuses);
-}
+        public async Task<IActionResult> SslStatus(string filter = "all")
+        {
+            var sslStatuses = await _databaseService.GetSslStatusAsync(filter);
+            ViewBag.CurrentFilter = filter;
+            return View(sslStatuses);
+        }
 
         private List<AlertItem> GenerateAlerts(List<CurrentStatus> statuses)
         {

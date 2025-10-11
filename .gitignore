@@ -57,5 +57,6 @@ nunit-*.xml
 
 Collector/node_modules
 Collector/daemon
+Collector/website_monitor*
 
 Dashboard/publish
